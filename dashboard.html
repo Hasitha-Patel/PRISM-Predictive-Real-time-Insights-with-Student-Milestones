@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Performance Dashboard</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body { padding-top: 32px; }
+        .card { margin-bottom: 24px; }
+        .student-table th, .student-table td { font-size: 0.95rem; }
+        .bg-info { background-color: #0097a7!important; }
+        .bg-warning { background-color: #ffc107!important; }
+        .bg-success { background-color: #43a047!important; }
+        .bg-danger { background-color: #e53935!important; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+      <div class="row pt-3">
+        <div class="col">
+          <h4 class="mb-0">Performance Dashboard</h4>
+          <span class="float-right">Logged in as: {{ current_user.username }} ({{ current_user.role|capitalize }})</span>
+        </div>
+      </div>
+      <div class="row text-center mt-3 mb-3">
+        <div class="col-md-3">
+          <div class="card bg-info text-white">
+            <div class="card-body">
+              <h5>Total Students</h5>
+              <h2>{{ total_students }}</h2>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card bg-warning text-white">
+            <div class="card-body">
+              <h5>Problematic Students</h5>
+              <h2>{{ problematic_students|length }}</h2>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card bg-success text-white">
+            <div class="card-body">
+              <h5>Doing Well</h5>
+              <h2>{{ good_students|length }}</h2>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card bg-danger text-white">
+            <div class="card-body">
+              <h5>Predictions Recorded</h5>
+              <h2>{{ predictions_recorded }}</h2>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-8">
+          <div class="card">
+            <div class="card-header">Student Performance Distribution</div>
+            <div class="card-body">
+              {% if performance_chart %}
+                  <img class="img-fluid" src="{{ performance_chart }}" alt="Performance Chart">
+              {% else %}
+                  <p>No chart available yet.</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card">
+            <div class="card-header">Recent Alerts</div>
+            <ul class="list-group list-group-flush">
+              {% if problematic_students %}
+                {% for user, pred in problematic_students[:5] %}
+                  <li class="list-group-item text-danger">
+                    {{ user.username }} (Score: {{ pred.predicted_score }}) requires attention
+                  </li>
+                {% endfor %}
+              {% else %}
+                <li class="list-group-item">No alerts at this time.</li>
+              {% endif %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header bg-warning text-white">Students to Focus On</div>
+            <div class="card-body p-0">
+              <table class="table table-bordered table-sm student-table mb-0">
+                <thead>
+                  <tr>
+                    <th>Name</th><th>Predicted Score</th><th>Attendance</th><th>Study Hours</th><th>Sleep</th><th>Last Prediction</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for user, pred in problematic_students %}
+                  <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{{ pred.predicted_score }}</td>
+                    <td>{{ pred.attendance_rate }}</td>
+                    <td>{{ pred.study_hours_per_week }}</td>
+                    <td>{{ pred.sleep_hours_per_day }}</td>
+                    <td>{{ pred.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="6">No students need special focus right now.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header bg-success text-white">Students Doing Well</div>
+            <div class="card-body p-0">
+              <table class="table table-bordered table-sm student-table mb-0">
+                <thead>
+                  <tr>
+                    <th>Name</th><th>Predicted Score</th><th>Attendance</th><th>Study Hours</th><th>Sleep</th><th>Last Prediction</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for user, pred in good_students %}
+                  <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{{ pred.predicted_score }}</td>
+                    <td>{{ pred.attendance_rate }}</td>
+                    <td>{{ pred.study_hours_per_week }}</td>
+                    <td>{{ pred.sleep_hours_per_day }}</td>
+                    <td>{{ pred.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="6">No students in this category yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col">
+          <div class="card">
+            <div class="card-header">All Performance Predictions</div>
+            <div class="card-body p-0">
+              <table class="table table-bordered table-sm student-table mb-0">
+                <thead>
+                  <tr>
+                    <th>Student</th><th>Predicted Score</th><th>Attendance (%)</th><th>Study Hours</th><th>Sleep Hours</th><th>Internet</th><th>Activities</th><th>Mobile</th><th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for prediction in all_predictions %}
+                  <tr>
+                    <td>{{ prediction.predictor.username }}</td>
+                    <td>{{ prediction.predicted_score }}</td>
+                    <td>{{ prediction.attendance_rate }}</td>
+                    <td>{{ prediction.study_hours_per_week }}</td>
+                    <td>{{ prediction.sleep_hours_per_day }}</td>
+                    <td>{{ prediction.internet_access }}</td>
+                    <td>{{ prediction.extracurricular_activities }}</td>
+                    <td>{{ prediction.mobile_phone_access }}</td>
+                    <td>{{ prediction.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="9">No student performance predictions recorded yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
